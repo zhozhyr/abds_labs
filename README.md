@@ -1,4 +1,4 @@
-[![labs](https://github.com/zhozhyr/https://github.com/zhozhyr/abds_labs/actions/workflows/energosbyt.energosbyt.lab.yml/badge.svg)](https://github.com/zhozhyr/https://github.com/zhozhyr/abds_labs/actions/workflows/energosbyt.energosbyt.lab.yml)
+[![labs](https://github.com/zhozhyr/abds_labs/actions/workflows/energosbyt.lab.yml/badge.svg)](https://github.com/zhozhyr/abds_labs/actions/workflows/energosbyt.lab.yml)
 
 ## Лабораторная работа №1. SCD в ClickHouse
 
@@ -18,6 +18,8 @@
 Swagger: `http://localhost:8080/docs`
 
 Postman: [`api/energosbyt.postman_collection.json`](api/energosbyt.postman_collection.json)
+
+SQL-сценарии SCD: [`docs/scd-scenarios.md`](docs/scd-scenarios.md)
 
 ## Ключи сортировки и партиционирование
 
