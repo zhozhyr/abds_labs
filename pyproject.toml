@@ -12,6 +12,7 @@ clickhouse-connect = "^0.8.18"
 fastapi = "^0.115.0"
 pydantic-settings = "^2.7.0"
 uvicorn = { version = "^0.34.0", extras = ["standard"] }
+kafka-python = "^2.2.15"
 
 [tool.poetry.group.dev.dependencies]
 httpx = "^0.28.0"

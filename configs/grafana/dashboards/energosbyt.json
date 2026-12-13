@@ -1,0 +1,17 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "panels": [
+    {"id": 1, "title": "Состояние кластера", "type": "stat", "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"expr": "up{job=~\"clickhouse|keeper\"}", "refId": "A"}], "gridPos": {"h": 8, "w": 8, "x": 0, "y": 0}},
+    {"id": 2, "title": "Consumer lag", "type": "timeseries", "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"expr": "sum by (consumergroup) (kafka_consumergroup_lag{consumergroup=~\"clickhouse_(gauges|payments)_shard[123]\"})", "refId": "A"}], "gridPos": {"h": 8, "w": 8, "x": 8, "y": 0}},
+    {"id": 3, "title": "Потребление по месяцам", "type": "timeseries", "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}, "targets": [{"refId": "A", "rawSql": "SELECT month AS time, sum(kwh) AS consumption FROM (SELECT realty_id, gauge_id, toStartOfMonth(reading_date) AS month, greatest(argMax(toInt64(day_kw) + night_kw, reading_date) - argMin(toInt64(day_kw) + night_kw, reading_date), 0) AS kwh FROM energosbyt.fact_meter_readings_dist FINAL GROUP BY realty_id, gauge_id, month) GROUP BY month ORDER BY month", "queryType": "sql"}], "gridPos": {"h": 8, "w": 8, "x": 16, "y": 0}},
+    {"id": 4, "title": "Распределение по шардам", "type": "piechart", "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}, "targets": [{"refId": "A", "rawSql": "SELECT toString(_shard_num) AS shard, count() AS rows FROM cluster('energosbyt', energosbyt.fact_meter_readings) FINAL GROUP BY shard ORDER BY shard", "queryType": "sql"}], "gridPos": {"h": 8, "w": 8, "x": 0, "y": 8}},
+    {"id": 5, "title": "Собираемость по месяцам", "type": "timeseries", "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}, "targets": [{"refId": "A", "rawSql": "WITH paid AS (SELECT realty_id, invoice_deadline, sum(price) AS price FROM energosbyt.fact_payments_dist GROUP BY realty_id, invoice_deadline) SELECT toStartOfMonth(i.deadline) AS time, sum(i.price) AS charged, sum(ifNull(p.price, 0)) AS paid FROM energosbyt.fact_invoice_dist AS i GLOBAL LEFT JOIN paid AS p ON i.realty_id = p.realty_id AND i.deadline = p.invoice_deadline GROUP BY time ORDER BY time", "queryType": "sql"}], "gridPos": {"h": 8, "w": 8, "x": 8, "y": 8}},
+    {"id": 6, "title": "Топ объектов по потреблению", "type": "barchart", "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}, "targets": [{"refId": "A", "rawSql": "SELECT toString(realty_id) AS realty, sum(kwh) AS consumption FROM (SELECT realty_id, gauge_id, greatest(argMax(toInt64(day_kw) + night_kw, reading_date) - argMin(toInt64(day_kw) + night_kw, reading_date), 0) AS kwh FROM energosbyt.fact_meter_readings_dist FINAL WHERE reading_date >= toStartOfMonth((SELECT max(reading_date) FROM energosbyt.fact_meter_readings_dist)) GROUP BY realty_id, gauge_id) GROUP BY realty_id ORDER BY consumption DESC LIMIT 10", "queryType": "sql"}], "gridPos": {"h": 8, "w": 8, "x": 16, "y": 8}}
+  ],
+  "schemaVersion": 39,
+  "tags": ["energosbyt"],
+  "title": "ЭнергоСбыт — кластер",
+  "uid": "energosbyt-cluster",
+  "version": 1
+}
