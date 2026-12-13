@@ -9,11 +9,11 @@ if [[ ! -d data ]]; then
   exit 1
 fi
 
-tables=(dim_realty dim_gauges dim_tariffs dim_users fact_gauge_bindings fact_meter_readings fact_invoice)
+tables=(dim_realty dim_gauges dim_tariffs dim_users fact_gauge_bindings fact_invoice)
 for table in "${tables[@]}"; do
-  "${client[@]}" --query "TRUNCATE TABLE ${CLICKHOUSE_DATABASE}.${table}"
+  "${client[@]}" --query "TRUNCATE TABLE ${CLICKHOUSE_DATABASE}.${table} ON CLUSTER energosbyt"
 done
 for table in "${tables[@]}"; do
   echo "Loading ${table}..."
-  "${client[@]}" --query "INSERT INTO ${CLICKHOUSE_DATABASE}.${table} FORMAT CSV" < "data/${table}.csv"
+  "${client[@]}" --query "INSERT INTO ${CLICKHOUSE_DATABASE}.${table}_dist FORMAT CSV" < "data/${table}.csv"
 done

@@ -4,6 +4,7 @@ set -euo pipefail
 # shellcheck disable=SC1091
 source scripts/common.sh
 
-"${client[@]}" --multiquery < sql/schema.sql
+make schema
+make kafka-schema
 scripts/gen.sh
 scripts/load.sh

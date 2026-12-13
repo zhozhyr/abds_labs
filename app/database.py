@@ -23,14 +23,14 @@ class Repository:
 
     def exists(self, table: str, row_id: int) -> bool:
         final = " FINAL" if table in {"dim_users", "dim_tariffs"} else ""
-        query = f"SELECT 1 FROM {table}{final} WHERE id = {{id:UInt64}} LIMIT 1"
+        query = f"SELECT 1 FROM {table}_dist{final} WHERE id = {{id:UInt64}} LIMIT 1"
         return self.one(query, {"id": row_id}) is not None
 
     def get_user(self, user_id: int) -> tuple[Any, ...] | None:
         return self.one(
             """
             SELECT id, fio, phone, phone_prev
-            FROM dim_users FINAL WHERE id = {id:UInt64} LIMIT 1
+            FROM dim_users_dist FINAL WHERE id = {id:UInt64} LIMIT 1
             """,
             {"id": user_id},
         )
@@ -39,7 +39,7 @@ class Repository:
         current = self.one(
             """
             SELECT fio, phone, phone_prev, created_at, updated_at
-            FROM dim_users FINAL WHERE id = {id:UInt64} LIMIT 1
+            FROM dim_users_dist FINAL WHERE id = {id:UInt64} LIMIT 1
             """,
             {"id": user_id},
         )
@@ -51,7 +51,7 @@ class Repository:
             phone_prev = phone
         version = max(datetime.now().replace(microsecond=0), updated_at + timedelta(seconds=1))
         self.client.insert(
-            "dim_users",
+            "dim_users_dist",
             [[user_id, patch.fio or fio, next_phone, phone_prev, created_at, version]],
             column_names=["id", "fio", "phone", "phone_prev", "created_at", "updated_at"],
         )
@@ -61,7 +61,7 @@ class Repository:
         return self.one(
             """
             SELECT id, address, square, type, number, rooms, floor, porch
-            FROM dim_realty WHERE id = {id:UInt64} LIMIT 1
+            FROM dim_realty_dist WHERE id = {id:UInt64} LIMIT 1
             """,
             {"id": realty_id},
         )
@@ -75,7 +75,7 @@ class Repository:
             return False
         tariff = self.one(
             """
-            SELECT 1 FROM dim_tariffs FINAL
+            SELECT 1 FROM dim_tariffs_dist FINAL
             WHERE id = {id:UInt64}
               AND valid_from <= {reading_date:Date}
               AND {reading_date:Date} < valid_to
@@ -87,7 +87,7 @@ class Repository:
             return False
         previous = self.one(
             """
-            SELECT max(created_at) FROM fact_meter_readings
+            SELECT max(created_at) FROM fact_meter_readings_dist
             WHERE realty_id = {realty_id:UInt64} AND reading_date = {reading_date:Date}
             """,
             {"realty_id": realty_id, "reading_date": reading.reading_date},
@@ -96,7 +96,7 @@ class Repository:
         if previous is not None and previous[0] is not None:
             created_at = max(created_at, previous[0] + timedelta(seconds=1))
         self.client.insert(
-            "fact_meter_readings",
+            "fact_meter_readings_dist",
             [[realty_id, *reading.model_dump().values(), created_at]],
             column_names=[
                 "realty_id",
@@ -117,7 +117,7 @@ class Repository:
             for row in self.client.query(
                 """
                 SELECT reading_date, user_id, tariff_id, gauge_id, day_kw, night_kw
-                FROM fact_meter_readings FINAL
+                FROM fact_meter_readings_dist FINAL
                 WHERE realty_id = {id:UInt64}
                   AND reading_date BETWEEN {date_from:Date} AND {date_to:Date}
                 ORDER BY reading_date
@@ -130,13 +130,30 @@ class Repository:
         self, realty_id: int, limit: int, offset: int
     ) -> tuple[list[tuple[Any, ...]], int]:
         count_row = self.one(
-            "SELECT count() FROM fact_invoice WHERE realty_id = {id:UInt64}",
+            "SELECT count() FROM fact_invoice_dist WHERE realty_id = {id:UInt64}",
             {"id": realty_id},
         )
         rows = self.client.query(
             """
             SELECT tariff_id, gauge_id, day_kw, night_kw, price, deadline, created_at
-            FROM fact_invoice WHERE realty_id = {id:UInt64}
+            FROM fact_invoice_dist WHERE realty_id = {id:UInt64}
+            ORDER BY created_at DESC LIMIT {limit:UInt64} OFFSET {offset:UInt64}
+            """,
+            parameters={"id": realty_id, "limit": limit, "offset": offset},
+        ).result_rows
+        return [tuple(row) for row in rows], int(count_row[0]) if count_row else 0
+
+    def get_payments(
+        self, realty_id: int, limit: int, offset: int
+    ) -> tuple[list[tuple[Any, ...]], int]:
+        count_row = self.one(
+            "SELECT count() FROM fact_payments_dist WHERE realty_id = {id:UInt64}",
+            {"id": realty_id},
+        )
+        rows = self.client.query(
+            """
+            SELECT price, invoice_deadline, created_at
+            FROM fact_payments_dist WHERE realty_id = {id:UInt64}
             ORDER BY created_at DESC LIMIT {limit:UInt64} OFFSET {offset:UInt64}
             """,
             parameters={"id": realty_id, "limit": limit, "offset": offset},
@@ -147,7 +164,7 @@ class Repository:
         return self.one(
             """
             SELECT id, name, price_day_kwph, price_night_kwph, valid_from, valid_to
-            FROM dim_tariffs FINAL
+            FROM dim_tariffs_dist FINAL
             WHERE valid_from <= {date:Date} AND {date:Date} < valid_to
             ORDER BY valid_from DESC LIMIT 1
             """,
@@ -162,7 +179,7 @@ class Repository:
         active = self.one(
             """
             SELECT gauge_id, created_at, version
-            FROM fact_gauge_bindings FINAL
+            FROM fact_gauge_bindings_dist FINAL
             WHERE realty_id = {id:UInt64} AND sign = 1
             ORDER BY version DESC LIMIT 1
             """,
@@ -176,7 +193,7 @@ class Repository:
             rows.append([old_gauge, realty_id, old_created, -1, old_version])
         rows.append([gauge.gauge_id, realty_id, datetime.now().replace(microsecond=0), 1, version])
         self.client.insert(
-            "fact_gauge_bindings",
+            "fact_gauge_bindings_dist",
             rows,
             column_names=["gauge_id", "realty_id", "created_at", "sign", "version"],
         )
