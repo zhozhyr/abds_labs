@@ -1,13 +1,13 @@
 {
   "info": {
     "_postman_id": "9b82030d-dcf9-4b36-b9a9-a0e9ac822a59",
-    "name": "EnergoSbyt Lab 1",
+    "name": "EnergoSbyt Labs 1-2",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "base_url",
-      "value": "http://localhost:8080"
+      "value": "http://localhost:8081"
     }
   ],
   "item": [
@@ -96,6 +96,13 @@
           "request": {
             "method": "GET",
             "url": "{{base_url}}/realty/1/invoices?limit=10&offset=0"
+          }
+        },
+        {
+          "name": "Get payments",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/realty/1/payments?limit=10&offset=0"
           }
         },
         {

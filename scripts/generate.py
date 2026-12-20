@@ -176,7 +176,6 @@ def main() -> None:
         "dim_tariffs": tariff_rows(),
         "dim_users": user_rows(),
         "fact_gauge_bindings": binding_rows(),
-        "fact_meter_readings": reading_rows(),
         "fact_invoice": invoice_rows(),
     }
     for table, rows in generators.items():

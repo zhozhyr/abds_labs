@@ -7,5 +7,5 @@ source .env.local
 set +a
 
 compose=(docker compose --env-file .env.local)
-client=("${compose[@]}" exec -T clickhouse clickhouse-client
+client=("${compose[@]}" exec -T energosbyt_ch1 clickhouse-client
   --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD")
