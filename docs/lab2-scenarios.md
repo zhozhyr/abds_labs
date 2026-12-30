@@ -94,9 +94,9 @@ WHERE realty_id = 1 AND reading_date = '2026-10-01'
 ## HTTP-сервис
 
 ```bash
-curl http://localhost:8081/ping
-curl 'http://localhost:8081/realty/1/readings?date_from=2026-10-01&date_to=2026-10-01'
-curl 'http://localhost:8081/realty/1/payments?limit=10&offset=0'
+curl http://localhost:8082/ping
+curl 'http://localhost:8082/realty/1/readings?date_from=2026-10-01&date_to=2026-10-01'
+curl 'http://localhost:8082/realty/1/payments?limit=10&offset=0'
 ```
 
 `/ping` отвечает кодом 200. В readings возвращается одна актуальная строка за

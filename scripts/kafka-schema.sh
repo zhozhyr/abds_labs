@@ -12,7 +12,7 @@ done
 for shard in 1 2 3; do
   node=$((shard * 2 - 1))
   "${compose[@]}" exec -T "energosbyt_ch${node}" clickhouse-client \
-    --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" \
+    --port "$CLICKHOUSE_INTERNAL_PORT" --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" \
     --param_broker "${KAFKA_INTERNAL_HOST}:${KAFKA_INTERNAL_PORT}" --multiquery \
     < "sql/kafka-shard${shard}.sql"
 done

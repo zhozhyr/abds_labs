@@ -25,6 +25,13 @@ CREATE TABLE IF NOT EXISTS energosbyt.fact_payments ON CLUSTER energosbyt
 (realty_id UInt64, user_id UInt64, price UInt64, invoice_deadline Date, created_at DateTime)
 ENGINE = ReplicatedMergeTree('/clickhouse/tables/{shard}/fact_payments', '{replica}') PARTITION BY toYYYYMM(invoice_deadline) ORDER BY (realty_id, invoice_deadline, created_at);
 
+CREATE TABLE IF NOT EXISTS energosbyt.mart_billing ON CLUSTER energosbyt
+(billing_month Date, realty_id UInt64, address String, charged UInt64, paid UInt64, debt Int64)
+ENGINE = ReplicatedMergeTree('/clickhouse/tables/{shard}/mart_billing', '{replica}') PARTITION BY toYYYYMM(billing_month) ORDER BY realty_id;
+CREATE TABLE IF NOT EXISTS energosbyt.bad_payments ON CLUSTER energosbyt
+(realty_id UInt64, user_id UInt64, price UInt64, invoice_deadline Date, created_at DateTime, quarantined_at DateTime)
+ENGINE = ReplicatedMergeTree('/clickhouse/tables/{shard}/bad_payments', '{replica}') PARTITION BY toYYYYMM(subtractMonths(invoice_deadline, 1)) ORDER BY (realty_id, invoice_deadline, created_at);
+
 CREATE TABLE IF NOT EXISTS energosbyt.dim_realty_dist ON CLUSTER energosbyt AS energosbyt.dim_realty ENGINE = Distributed(energosbyt, energosbyt, dim_realty, (id - 1) % 3);
 CREATE TABLE IF NOT EXISTS energosbyt.dim_gauges_dist ON CLUSTER energosbyt AS energosbyt.dim_gauges ENGINE = Distributed(energosbyt, energosbyt, dim_gauges, (id - 1) % 3);
 CREATE TABLE IF NOT EXISTS energosbyt.dim_tariffs_dist ON CLUSTER energosbyt AS energosbyt.dim_tariffs ENGINE = Distributed(energosbyt, energosbyt, dim_tariffs, (id - 1) % 3);
@@ -33,3 +40,5 @@ CREATE TABLE IF NOT EXISTS energosbyt.fact_gauge_bindings_dist ON CLUSTER energo
 CREATE TABLE IF NOT EXISTS energosbyt.fact_meter_readings_dist ON CLUSTER energosbyt AS energosbyt.fact_meter_readings ENGINE = Distributed(energosbyt, energosbyt, fact_meter_readings, (realty_id - 1) % 3);
 CREATE TABLE IF NOT EXISTS energosbyt.fact_invoice_dist ON CLUSTER energosbyt AS energosbyt.fact_invoice ENGINE = Distributed(energosbyt, energosbyt, fact_invoice, (realty_id - 1) % 3);
 CREATE TABLE IF NOT EXISTS energosbyt.fact_payments_dist ON CLUSTER energosbyt AS energosbyt.fact_payments ENGINE = Distributed(energosbyt, energosbyt, fact_payments, (realty_id - 1) % 3);
+CREATE TABLE IF NOT EXISTS energosbyt.mart_billing_dist ON CLUSTER energosbyt AS energosbyt.mart_billing ENGINE = Distributed(energosbyt, energosbyt, mart_billing, (realty_id - 1) % 3);
+CREATE TABLE IF NOT EXISTS energosbyt.bad_payments_dist ON CLUSTER energosbyt AS energosbyt.bad_payments ENGINE = Distributed(energosbyt, energosbyt, bad_payments, (realty_id - 1) % 3);
